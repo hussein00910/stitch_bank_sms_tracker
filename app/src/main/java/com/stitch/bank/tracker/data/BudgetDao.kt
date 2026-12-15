@@ -18,6 +18,9 @@ interface BudgetDao {
     @Delete
     suspend fun deleteBudget(budget: BudgetEntity)
 
+    @Query("DELETE FROM budgets WHERE categoryId IS NULL")
+    suspend fun deleteOverallBudgets()
+
     @Query("DELETE FROM budgets")
     suspend fun deleteAll()
 }
