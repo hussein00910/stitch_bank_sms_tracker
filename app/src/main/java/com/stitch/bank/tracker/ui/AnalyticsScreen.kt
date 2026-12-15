@@ -54,6 +54,26 @@ private fun currentMonthExpensesByCategory(transactions: List<TransactionEntity>
         .mapValues { (_, txs) -> txs.sumOf { it.amount } }
 }
 
+private data class RecurringExpense(val merchant: String, val amount: Double, val occurrences: Int, val lastDate: Long)
+
+private fun findRecurringExpenses(transactions: List<TransactionEntity>): List<RecurringExpense> {
+    return transactions.asSequence()
+        .filter { !it.isIncome && !it.merchant.isNullOrBlank() }
+        .groupBy { it.merchant!!.trim().lowercase(Locale.ROOT) }
+        .mapNotNull { (_, items) ->
+            val ordered = items.sortedBy { it.date }
+            if (ordered.size < 2) return@mapNotNull null
+            val monthlyPairs = ordered.zipWithNext().count { (a, b) ->
+                val days = (b.date - a.date) / (24L * 60L * 60L * 1000L)
+                days in 25L..35L
+            }
+            if (monthlyPairs == 0) return@mapNotNull null
+            RecurringExpense(ordered.last().merchant!!.trim(), ordered.takeLast(3).map { it.amount }.average(), ordered.size, ordered.last().date)
+        }
+        .sortedByDescending { it.lastDate }
+        .take(8)
+}
+
 @Composable
 fun AnalyticsScreen(
     transactions: List<TransactionEntity>,
@@ -65,6 +85,7 @@ fun AnalyticsScreen(
     val monthly = remember(transactions) { buildMonthlySummaries(transactions) }
     val expenseByCategory = remember(transactions) { currentMonthExpensesByCategory(transactions) }
     val totalExpenseThisMonth = expenseByCategory.values.sum()
+    val recurringExpenses = remember(transactions) { findRecurringExpenses(transactions) }
 
     Column(
         modifier = Modifier
@@ -99,6 +120,36 @@ fun AnalyticsScreen(
                 val category = categoryId?.let { categoryById[it] }
                 val percentage = if (totalExpenseThisMonth > 0) (amount / totalExpenseThisMonth).toFloat() else 0f
                 CategoryBreakdownRow(category, amount, percentage, currencyCode)
+            }
+        }
+
+        if (recurringExpenses.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(24.dp))
+            SectionTitle("مصروفات متكررة محتملة")
+            Text(
+                "اكتشاف تقريبي للمدفوعات من التاجر نفسه بفاصل يقارب شهراً؛ راجعها قبل اعتبارها اشتراكاً ثابتاً.",
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 8.dp)
+            )
+            recurringExpenses.forEach { recurring ->
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(recurring.merchant, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                            Text("تكررت ${recurring.occurrences} مرات", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Text(CurrencyFormatter.format(recurring.amount, currencyCode), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    }
+                }
             }
         }
 
@@ -202,8 +253,10 @@ private fun CategoryBreakdownRow(category: CategoryEntity?, amount: Double, perc
 
 @Composable
 private fun BudgetCard(budget: BudgetEntity, category: CategoryEntity?, spent: Double, currencyCode: String) {
-    val ratio = if (budget.monthlyLimit > 0) (spent / budget.monthlyLimit).toFloat().coerceIn(0f, 1f) else 0f
-    val exceeded = spent > budget.monthlyLimit
+    val rawRatio = if (budget.monthlyLimit > 0) spent / budget.monthlyLimit else 0.0
+    val ratio = rawRatio.toFloat().coerceIn(0f, 1f)
+    val exceeded = rawRatio > 1.0
+    val nearLimit = rawRatio >= 0.8 && !exceeded
 
     Card(
         modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
@@ -229,8 +282,9 @@ private fun BudgetCard(budget: BudgetEntity, category: CategoryEntity?, spent: D
                 fontSize = 12.sp,
                 color = if (exceeded) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
             )
-            if (exceeded) {
-                Text("⚠ تم تجاوز الميزانية الشهرية", color = MaterialTheme.colorScheme.error, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            when {
+                exceeded -> Text("⚠ تم تجاوز الميزانية الشهرية", color = MaterialTheme.colorScheme.error, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                nearLimit -> Text("اقتربت من الحد: استُهلك ${(rawRatio * 100).toInt()}% من الميزانية", color = MaterialTheme.colorScheme.tertiary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
