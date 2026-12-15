@@ -152,6 +152,12 @@ class MainActivity : FragmentActivity() {
                             onClearPin = settingsManager::clearPin,
                             onBiometricToggle = settingsManager::setBiometricEnabled,
                             onNotificationsToggle = settingsManager::setNotificationsEnabled,
+                            onSaveOverallBudget = { limit ->
+                                lifecycleScope.launch(Dispatchers.IO) {
+                                    db.budgetDao().deleteOverallBudgets()
+                                    db.budgetDao().upsertBudget(BudgetEntity(categoryId = null, monthlyLimit = limit))
+                                }
+                            },
                             onAddCategory = { name, emoji, color ->
                                 lifecycleScope.launch(Dispatchers.IO) {
                                     db.categoryDao().insertCategory(CategoryEntity(name = name, emoji = emoji, colorHex = color))
@@ -372,6 +378,7 @@ fun MainScreen(
     onClearPin: () -> Unit,
     onBiometricToggle: (Boolean) -> Unit,
     onNotificationsToggle: (Boolean) -> Unit,
+    onSaveOverallBudget: (Double) -> Unit,
     onAddCategory: (String, String, String) -> Unit,
     onDeleteCategory: (CategoryEntity) -> Unit,
     onRenameAccount: (AccountEntity, String) -> Unit,
@@ -439,7 +446,8 @@ fun MainScreen(
                     transactions = transactions,
                     categories = categories,
                     budgets = budgets,
-                    currencyCode = settings.currencyCode
+                    currencyCode = settings.currencyCode,
+                    onSaveOverallBudget = onSaveOverallBudget
                 )
                 3 -> AccountsScreen(
                     accounts = accounts,
