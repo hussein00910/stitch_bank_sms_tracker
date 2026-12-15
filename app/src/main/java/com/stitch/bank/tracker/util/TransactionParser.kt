@@ -9,6 +9,10 @@ object TransactionParser {
         RegexOption.IGNORE_CASE
     )
 
+    private val transactionDateRegex = Regex(
+        "\\b\\d{1,2}[/-]\\d{1,2}[/-]\\d{2,4}\\b"
+    )
+
     private val currencyAmountRegex = Regex(
         "(\\d+(?:[.,]\\d+)?)\\s*(?:SAR|sar|AED|aed|USD|usd|EGP|egp|KWD|kwd|QAR|qar|BHD|bhd|ريال|ر\\.س|درهم|دينار)",
         RegexOption.IGNORE_CASE
@@ -66,10 +70,11 @@ object TransactionParser {
         // A currency-denominated amount and a specific transaction phrase are both required.
         // A date alone, a generic amount, or an isolated word like "السحب" is not enough.
         val hasAmount = currencyAmountRegex.containsMatchIn(body)
+        val hasDate = transactionDateRegex.containsMatchIn(body)
         val hasCompletedTransactionWording =
             completedTransactionPatterns.any { it.containsMatchIn(normalized) }
 
-        return hasAmount && hasCompletedTransactionWording
+        return hasAmount && hasDate && hasCompletedTransactionWording
     }
 
     fun extractAmount(body: String): Double {
