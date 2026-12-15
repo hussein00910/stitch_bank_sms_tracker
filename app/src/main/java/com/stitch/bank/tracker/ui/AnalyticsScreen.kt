@@ -79,8 +79,11 @@ fun AnalyticsScreen(
     transactions: List<TransactionEntity>,
     categories: List<CategoryEntity>,
     budgets: List<BudgetEntity>,
-    currencyCode: String
+    currencyCode: String,
+    onSaveOverallBudget: (Double) -> Unit
 ) {
+    var showBudgetDialog by remember { mutableStateOf(false) }
+    var budgetInput by remember { mutableStateOf("") }
     val categoryById = categories.associateBy { it.id }
     val monthly = remember(transactions) { buildMonthlySummaries(transactions) }
     val expenseByCategory = remember(transactions) { currentMonthExpensesByCategory(transactions) }
@@ -100,6 +103,40 @@ fun AnalyticsScreen(
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(vertical = 16.dp)
         )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("ميزانيتك", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            TextButton(onClick = {
+                budgetInput = budgets.firstOrNull { it.categoryId == null }?.monthlyLimit?.toString() ?: ""
+                showBudgetDialog = true
+            }) { Text("تحديد الميزانية") }
+        }
+        budgets.firstOrNull { it.categoryId == null }?.let { overall ->
+            Text("الحد الشهري: ${CurrencyFormatter.format(overall.monthlyLimit, currencyCode)}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (showBudgetDialog) {
+            AlertDialog(
+                onDismissRequest = { showBudgetDialog = false },
+                title = { Text("تحديد الميزانية الشهرية") },
+                text = {
+                    OutlinedTextField(
+                        value = budgetInput,
+                        onValueChange = { budgetInput = it.filter { ch -> ch.isDigit() || ch == '.' || ch == ',' } },
+                        label = { Text("الحد بالعملة المحددة") },
+                        singleLine = true
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val limit = budgetInput.replace(",", "").toDoubleOrNull()
+                        if (limit != null && limit > 0.0) {
+                            onSaveOverallBudget(limit)
+                            showBudgetDialog = false
+                        }
+                    }) { Text("حفظ") }
+                },
+                dismissButton = { TextButton(onClick = { showBudgetDialog = false }) { Text("إلغاء") } }
+            )
+        }
 
         if (transactions.isEmpty()) {
             EmptyState(message = "لا توجد بيانات كافية لعرض التحليلات بعد.")
