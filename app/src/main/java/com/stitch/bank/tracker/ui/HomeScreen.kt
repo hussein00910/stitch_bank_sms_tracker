@@ -26,6 +26,7 @@ import com.stitch.bank.tracker.ui.components.StatCard
 import com.stitch.bank.tracker.ui.components.TransactionItem
 import com.stitch.bank.tracker.ui.theme.primaryGradient
 import com.stitch.bank.tracker.util.CurrencyFormatter
+import java.util.Calendar
 
 @Composable
 fun HomeScreen(
@@ -38,6 +39,14 @@ fun HomeScreen(
     val totalIncome = transactions.filter { it.isIncome }.sumOf { it.amount }
     val totalExpense = transactions.filter { !it.isIncome }.sumOf { it.amount }
     val recentTransactions = transactions.take(5)
+    val now = Calendar.getInstance()
+    val currentMonthTransactions = transactions.filter { transaction ->
+        val transactionDate = Calendar.getInstance().apply { timeInMillis = transaction.date }
+        transactionDate.get(Calendar.YEAR) == now.get(Calendar.YEAR) &&
+            transactionDate.get(Calendar.MONTH) == now.get(Calendar.MONTH)
+    }
+    val monthIncome = currentMonthTransactions.filter { it.isIncome }.sumOf { it.amount }
+    val monthExpense = currentMonthTransactions.filter { !it.isIncome }.sumOf { it.amount }
     val categoryById = categories.associateBy { it.id }
 
     LazyColumn(
@@ -49,6 +58,7 @@ fun HomeScreen(
         item { HeaderSection() }
         item { BalanceCard(totalBalance, currencyCode) }
         item { StatsSection(totalIncome, totalExpense, currencyCode) }
+        item { MonthlySnapshotCard(monthIncome, monthExpense, currencyCode) }
         item {
             Row(
                 modifier = Modifier
@@ -194,5 +204,39 @@ fun StatsSection(income: Double, expense: Double, currencyCode: String) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         StatCard("الوارد", income, MaterialTheme.colorScheme.secondary, Icons.Default.ArrowDownward, currencyCode, Modifier.weight(1f))
         StatCard("الصادر", expense, MaterialTheme.colorScheme.error, Icons.Default.ArrowUpward, currencyCode, Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun MonthlySnapshotCard(income: Double, expense: Double, currencyCode: String) {
+    val net = income - expense
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("ملخص هذا الشهر", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Column {
+                    Text("الدخل", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(CurrencyFormatter.format(income, currencyCode), fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.secondary)
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text("المصروفات", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(CurrencyFormatter.format(expense, currencyCode), fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.error)
+                }
+            }
+            Divider(color = MaterialTheme.colorScheme.outlineVariant)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("صافي التدفق النقدي", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    CurrencyFormatter.format(net, currencyCode, signed = true),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (net >= 0) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.error
+                )
+            }
+        }
     }
 }
