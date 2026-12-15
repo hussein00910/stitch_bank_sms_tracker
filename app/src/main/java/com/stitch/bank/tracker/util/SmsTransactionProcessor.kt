@@ -19,8 +19,11 @@ object SmsTransactionProcessor {
         val balanceAfter = TransactionParser.extractBalanceAfter(body)
 
         val categories = db.categoryDao().getAllCategories().first()
+        val learnedCategoryId = merchant?.takeIf { it.isNotBlank() }?.let {
+            db.transactionDao().findLatestCategoryForMerchant(it)
+        }
         val suggestedName = TransactionParser.suggestCategoryName(body, isIncome)
-        val categoryId = categories.firstOrNull { it.name == suggestedName }?.id
+        val categoryId = learnedCategoryId ?: categories.firstOrNull { it.name == suggestedName }?.id
 
         db.accountDao().insertIfAbsent(
             AccountEntity(senderKey = sender, displayName = bankName, colorHex = "#00346F")

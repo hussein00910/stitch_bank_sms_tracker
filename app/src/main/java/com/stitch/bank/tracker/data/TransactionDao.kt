@@ -24,6 +24,10 @@ interface TransactionDao {
     @Query("UPDATE transactions SET categoryId = :categoryId WHERE id = :transactionId")
     suspend fun setCategory(transactionId: Int, categoryId: Int?)
 
+    // Reuse the latest manually corrected category for the same merchant.
+    @Query("SELECT categoryId FROM transactions WHERE merchant IS NOT NULL AND TRIM(merchant) != '' AND LOWER(TRIM(merchant)) = LOWER(TRIM(:merchant)) AND categoryId IS NOT NULL ORDER BY date DESC LIMIT 1")
+    suspend fun findLatestCategoryForMerchant(merchant: String): Int?
+
     @Query("DELETE FROM transactions")
     suspend fun deleteAll()
 }
