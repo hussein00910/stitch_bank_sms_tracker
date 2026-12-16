@@ -396,26 +396,41 @@ fun MainScreen(
         topBar = {
             if (selectedTab == 0) {
                 TopAppBar(
-                    title = { Text("المصرف الذكي", fontWeight = FontWeight.Bold) },
-                    actions = {
-                        IconButton(onClick = {
-                            coroutineScope.launch {
-                                snackbarHostState.showSnackbar("جاري جلب المعاملات الجديدة...")
-                            }
-                            onSyncClick { count ->
-                                coroutineScope.launch {
-                                    if (count > 0) {
-                                        snackbarHostState.showSnackbar("تمت المزامنة بنجاح! تم استيراد $count من المعاملات الجديدة.")
-                                    } else {
-                                        snackbarHostState.showSnackbar("المعاملات محدثة بالفعل. لم يتم العثور على حركات جديدة.")
-                                    }
-                                }
-                            }
-                        }) {
-                            Icon(Icons.Default.Sync, contentDescription = "مزامنة")
+                    title = {
+                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Text("المصرف الذكي", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+                            Text("إدارة أموالك بوضوح", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+                    actions = {
+                        FilledTonalIconButton(
+                            onClick = {
+                                coroutineScope.launch {
+                                    snackbarHostState.showSnackbar("جاري جلب المعاملات الجديدة...")
+                                }
+                                onSyncClick { count ->
+                                    coroutineScope.launch {
+                                        if (count > 0) {
+                                            snackbarHostState.showSnackbar("تمت المزامنة بنجاح! تم استيراد $count من المعاملات الجديدة.")
+                                        } else {
+                                            snackbarHostState.showSnackbar("المعاملات محدثة بالفعل. لم يتم العثور على حركات جديدة.")
+                                        }
+                                    }
+                                }
+                            },
+                            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = MaterialTheme.colorScheme.primary
+                            )
+                        ) {
+                            Icon(Icons.Default.Sync, contentDescription = "مزامنة")
+                        }
+                        Spacer(Modifier.width(8.dp))
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background,
+                        titleContentColor = MaterialTheme.colorScheme.onBackground
+                    )
                 )
             }
         },
@@ -512,7 +527,12 @@ fun RestoreBackupDialog(
 
 @Composable
 fun BottomNavigationBar(selectedTab: Int, onTabSelected: (Int) -> Unit) {
-    NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+    NavigationBar(
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        tonalElevation = 8.dp,
+        windowInsets = NavigationBarDefaults.windowInsets
+    ) {
         NavigationBarItem(
             icon = { Icon(Icons.Default.Dashboard, contentDescription = "الرئيسية") },
             label = { Text("الرئيسية") },
