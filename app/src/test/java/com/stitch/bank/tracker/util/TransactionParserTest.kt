@@ -1,5 +1,6 @@
 package com.stitch.bank.tracker.util
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -19,6 +20,14 @@ class TransactionParserTest {
         )
 
         samples.forEach { assertTrue("Should accept: $it", TransactionParser.isBankMessage(it)) }
+
+        assertEquals(3000.0, TransactionParser.extractAmount(samples[0]), 0.001)
+        assertEquals(16.60, TransactionParser.extractAmount(samples[1]), 0.001)
+        assertEquals(315.0, TransactionParser.extractAmount(samples[2]), 0.001)
+        assertEquals(20.0, TransactionParser.extractAmount(samples[3]), 0.001)
+        assertEquals(22.0, TransactionParser.extractAmount(samples[4]), 0.001)
+        assertEquals(50.0, TransactionParser.extractAmount(samples[5]), 0.001)
+        assertEquals(2.04, TransactionParser.extractAmount(samples[6]), 0.001)
     }
 
     @Test
