@@ -14,10 +14,14 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -30,8 +34,11 @@ import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -53,6 +60,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
@@ -396,26 +404,41 @@ fun MainScreen(
         topBar = {
             if (selectedTab == 0) {
                 TopAppBar(
-                    title = { Text("المصرف الذكي", fontWeight = FontWeight.Bold) },
-                    actions = {
-                        IconButton(onClick = {
-                            coroutineScope.launch {
-                                snackbarHostState.showSnackbar("جاري جلب المعاملات الجديدة...")
-                            }
-                            onSyncClick { count ->
-                                coroutineScope.launch {
-                                    if (count > 0) {
-                                        snackbarHostState.showSnackbar("تمت المزامنة بنجاح! تم استيراد $count من المعاملات الجديدة.")
-                                    } else {
-                                        snackbarHostState.showSnackbar("المعاملات محدثة بالفعل. لم يتم العثور على حركات جديدة.")
-                                    }
-                                }
-                            }
-                        }) {
-                            Icon(Icons.Default.Sync, contentDescription = "مزامنة")
+                    title = {
+                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Text("المصرف الذكي", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+                            Text("إدارة أموالك بوضوح", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+                    actions = {
+                        FilledTonalIconButton(
+                            onClick = {
+                                coroutineScope.launch {
+                                    snackbarHostState.showSnackbar("جاري جلب المعاملات الجديدة...")
+                                }
+                                onSyncClick { count ->
+                                    coroutineScope.launch {
+                                        if (count > 0) {
+                                            snackbarHostState.showSnackbar("تمت المزامنة بنجاح! تم استيراد $count من المعاملات الجديدة.")
+                                        } else {
+                                            snackbarHostState.showSnackbar("المعاملات محدثة بالفعل. لم يتم العثور على حركات جديدة.")
+                                        }
+                                    }
+                                }
+                            },
+                            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = MaterialTheme.colorScheme.primary
+                            )
+                        ) {
+                            Icon(Icons.Default.Sync, contentDescription = "مزامنة")
+                        }
+                        Spacer(Modifier.width(8.dp))
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background,
+                        titleContentColor = MaterialTheme.colorScheme.onBackground
+                    )
                 )
             }
         },
@@ -512,7 +535,12 @@ fun RestoreBackupDialog(
 
 @Composable
 fun BottomNavigationBar(selectedTab: Int, onTabSelected: (Int) -> Unit) {
-    NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+    NavigationBar(
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        tonalElevation = 8.dp,
+        windowInsets = NavigationBarDefaults.windowInsets
+    ) {
         NavigationBarItem(
             icon = { Icon(Icons.Default.Dashboard, contentDescription = "الرئيسية") },
             label = { Text("الرئيسية") },
