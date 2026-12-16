@@ -10,29 +10,45 @@ import androidx.compose.ui.graphics.lerp
 import com.stitch.bank.tracker.util.ThemeMode
 
 private val LightColors = lightColorScheme(
-    primary = Color(0xFF00346F),
-    secondary = Color(0xFF006C47),
-    error = Color(0xFFBA1A1A),
-    background = Color(0xFFF7F9FB),
-    surface = Color.White,
+    primary = Color(0xFF123B5D),
     onPrimary = Color.White,
+    primaryContainer = Color(0xFFD8E9F4),
+    onPrimaryContainer = Color(0xFF092A43),
+    secondary = Color(0xFF16845B),
     onSecondary = Color.White,
-    onBackground = Color(0xFF1A1C1E),
-    onSurface = Color(0xFF1A1C1E),
-    surfaceVariant = Color(0xFFE7ECF1)
+    secondaryContainer = Color(0xFFD6F2E4),
+    onSecondaryContainer = Color(0xFF064D34),
+    tertiary = Color(0xFFB77A36),
+    error = Color(0xFFC44F4A),
+    background = Color(0xFFF3F6F8),
+    surface = Color(0xFFFFFFFF),
+    surfaceVariant = Color(0xFFE9EFF3),
+    outline = Color(0xFFCBD5DC),
+    outlineVariant = Color(0xFFE0E7EC),
+    onBackground = Color(0xFF172630),
+    onSurface = Color(0xFF172630),
+    onSurfaceVariant = Color(0xFF687984)
 )
 
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFF8AB4E8),
-    secondary = Color(0xFF6FCB9F),
-    error = Color(0xFFFF8A80),
-    background = Color(0xFF101418),
-    surface = Color(0xFF1A1F24),
-    onPrimary = Color(0xFF00234A),
-    onSecondary = Color(0xFF00391F),
-    onBackground = Color(0xFFE3E5E8),
-    onSurface = Color(0xFFE3E5E8),
-    surfaceVariant = Color(0xFF262C32)
+    primary = Color(0xFF9AC5E3),
+    onPrimary = Color(0xFF092A43),
+    primaryContainer = Color(0xFF234B68),
+    onPrimaryContainer = Color(0xFFD8E9F4),
+    secondary = Color(0xFF70D4A9),
+    onSecondary = Color(0xFF003923),
+    secondaryContainer = Color(0xFF07583A),
+    onSecondaryContainer = Color(0xFFD6F2E4),
+    tertiary = Color(0xFFE5B77F),
+    error = Color(0xFFFF938B),
+    background = Color(0xFF10191F),
+    surface = Color(0xFF18242C),
+    surfaceVariant = Color(0xFF25343D),
+    outline = Color(0xFF53636D),
+    outlineVariant = Color(0xFF34434C),
+    onBackground = Color(0xFFE5EDF1),
+    onSurface = Color(0xFFE5EDF1),
+    onSurfaceVariant = Color(0xFFADBBC3)
 )
 
 @Composable
@@ -52,5 +68,5 @@ fun BankTrackerTheme(themeMode: ThemeMode, content: @Composable () -> Unit) {
 @Composable
 fun primaryGradient(): List<Color> {
     val primary = MaterialTheme.colorScheme.primary
-    return listOf(primary, lerp(primary, Color.White, 0.18f))
+    return listOf(primary, lerp(primary, Color(0xFF16845B), 0.28f))
 }
