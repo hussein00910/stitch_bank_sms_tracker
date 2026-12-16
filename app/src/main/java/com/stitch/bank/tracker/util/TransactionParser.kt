@@ -14,10 +14,9 @@ object TransactionParser {
     )
 
     private val currencyAmountRegex = Regex(
-        "(\\d+(?:[.,]\\d+)?)\\s*(?:SAR|sar|AED|aed|USD|usd|EGP|egp|KWD|kwd|QAR|qar|BHD|bhd|ريال|ر\\.س|درهم|دينار)",
+        "(?:(\\d+(?:[.,]\\d+)?)\\s*(?:SAR|AED|USD|EGP|KWD|QAR|BHD|ريال|ر\\.س|درهم|دينار)|(?:SAR|AED|USD|EGP|KWD|QAR|BHD|ريال|ر\\.س|درهم|دينار)\\s*(\\d+(?:[.,]\\d+)?))",
         RegexOption.IGNORE_CASE
     )
-
     // Only explicit transaction wording is accepted. Generic words such as "مبلغ",
     // "تحويل" or "سحب" are deliberately insufficient because they occur in advertisements.
     private val completedTransactionPatterns = listOf(
@@ -91,8 +90,9 @@ object TransactionParser {
             it.groupValues[1].replace(",", "").toDoubleOrNull()?.let { v -> return v }
         }
 
-        currencyAmountRegex.find(body)?.let {
-            it.groupValues[1].replace(",", "").toDoubleOrNull()?.let { v -> return v }
+        currencyAmountRegex.find(body)?.let { match ->
+            match.groupValues.drop(1).firstOrNull { it.isNotBlank() }
+                ?.replace(",", "")?.toDoubleOrNull()?.let { v -> return v }
         }
 
         return 0.0
