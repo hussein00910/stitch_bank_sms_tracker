@@ -9,15 +9,30 @@ object TransactionParser {
         RegexOption.IGNORE_CASE
     )
 
-    private val currencyAmountRegex = Regex(
-        "(\\d+(?:[.,]\\d+)?)\\s*(?:SAR|sar|AED|aed|USD|usd|EGP|egp|KWD|kwd|QAR|qar|BHD|bhd|ريال|ر\\.س|درهم|دينار)",
-        RegexOption.IGNORE_CASE
+    private val transactionDateRegex = Regex(
+        "\\b\\d{1,2}[/-]\\d{1,2}[/-]\\d{2,4}\\b"
     )
 
-    private val transactionKeywords = listOf(
-        "شراء", "سحب", "إيداع", "ايداع", "حوالة", "حواله",
-        "خصم", "تحويل", "مبلغ", "شحن", "purchase", "withdraw",
-        "deposit", "transfer", "debit", "credit", "payment", "pos"
+    private val currencyAmountRegex = Regex(
+        "(?:(\\d+(?:[.,]\\d+)?)\\s*(?:SAR|AED|USD|EGP|KWD|QAR|BHD|ريال|ر\\.س|درهم|دينار)|(?:SAR|AED|USD|EGP|KWD|QAR|BHD|ريال|ر\\.س|درهم|دينار)\\s*(\\d+(?:[.,]\\d+)?))",
+        RegexOption.IGNORE_CASE
+    )
+    // Only explicit transaction wording is accepted. Generic words such as "مبلغ",
+    // "تحويل" or "سحب" are deliberately insufficient because they occur in advertisements.
+    private val completedTransactionPatterns = listOf(
+        Regex("حوال\\s*(?:ة|ه)\\s*(?:وارد(?:ة|ه)|صادر(?:ة|ه)|داخلية|داخليه|محلية|محليه|دولية|دوليه)", RegexOption.IGNORE_CASE),
+        Regex("شراء(?:\\s*[-ـ]?\\s*(?:محلي|محلية|دولي|دولية|عبر|الكتروني|إلكتروني|pos))?", RegexOption.IGNORE_CASE),
+        Regex("سحب\\s*(?:صراف\\s*آلي|نقدي)", RegexOption.IGNORE_CASE),
+        Regex("إيداع\\s*(?:نقدي|راتب)?|ايداع\\s*(?:نقدي|راتب)?", RegexOption.IGNORE_CASE),
+        Regex("(?:تم\\s*(?:تنفيذ|إتمام)|عملية)\\s*(?:ال)?(?:شراء|السحب|سحب|التحويل|تحويل)", RegexOption.IGNORE_CASE),
+        Regex("(?:تم\\s*خصم|خصم\\s*من\\s*حساب)", RegexOption.IGNORE_CASE),
+        Regex("\\b(?:purchase|withdrawal|cash withdrawal|deposit|incoming transfer|outgoing transfer|pos purchase|card purchase)\\b", RegexOption.IGNORE_CASE)
+    )
+
+    private val promotionalPatterns = listOf(
+        Regex("ادخل\\s+(?:في\\s+)?السحب", RegexOption.IGNORE_CASE),
+        Regex("(?:اربح|اربحوا|فرصة\\s+للفوز|شارك\\s+واربح)", RegexOption.IGNORE_CASE),
+        Regex("(?:عرض\\s+خاص|خصم\\s+يصل\\s+إلى|لفترة\\s+محدودة)", RegexOption.IGNORE_CASE)
     )
 
     private val incomeKeywords = listOf(
@@ -48,17 +63,17 @@ object TransactionParser {
     fun isBankMessage(body: String): Boolean {
         val normalized = body.lowercase(Locale.ROOT)
 
-        if (excludeKeywords.any { normalized.contains(it) }) {
-            return false
-        }
+        if (excludeKeywords.any { normalized.contains(it) }) return false
+        if (promotionalPatterns.any { it.containsMatchIn(normalized) }) return false
 
-        val hasDate = dateTimeRegex.containsMatchIn(body)
+        // A currency-denominated amount and a specific transaction phrase are both required.
+        // A date alone, a generic amount, or an isolated word like "السحب" is not enough.
         val hasAmount = currencyAmountRegex.containsMatchIn(body)
-        val hasKeyword = transactionKeywords.any { normalized.contains(it) }
+        val hasDate = transactionDateRegex.containsMatchIn(body)
+        val hasCompletedTransactionWording =
+            completedTransactionPatterns.any { it.containsMatchIn(normalized) }
 
-        // Accept either a clear "date + keyword" bank template, or an amount + keyword
-        // (covers banks that omit an explicit date/time in the SMS body).
-        return (hasDate && hasKeyword) || (hasAmount && hasKeyword)
+        return hasAmount && hasDate && hasCompletedTransactionWording
     }
 
     fun extractAmount(body: String): Double {
@@ -75,8 +90,9 @@ object TransactionParser {
             it.groupValues[1].replace(",", "").toDoubleOrNull()?.let { v -> return v }
         }
 
-        currencyAmountRegex.find(body)?.let {
-            it.groupValues[1].replace(",", "").toDoubleOrNull()?.let { v -> return v }
+        currencyAmountRegex.find(body)?.let { match ->
+            match.groupValues.drop(1).firstOrNull { it.isNotBlank() }
+                ?.replace(",", "")?.toDoubleOrNull()?.let { v -> return v }
         }
 
         return 0.0
@@ -84,7 +100,19 @@ object TransactionParser {
 
     fun isIncome(body: String): Boolean {
         val normalized = body.lowercase(Locale.ROOT)
-        return incomeKeywords.any { normalized.contains(it) }
+
+        // Outgoing card purchases, ATM withdrawals and outgoing transfers take precedence.
+        val outgoingPatterns = listOf(
+            "حوالة صادرة", "حواله صادره", "شراء", "سحب صراف", "سحب نقدي",
+            "خصم من حساب", "outgoing transfer", "withdrawal", "purchase"
+        )
+        if (outgoingPatterns.any { normalized.contains(it) }) return false
+
+        val incomingPatterns = listOf(
+            "حوالة واردة", "حواله وارده", "إيداع", "ايداع",
+            "راتب", "استرداد", "ارتجاع", "incoming transfer", "refund", "deposit", "credit"
+        )
+        return incomingPatterns.any { normalized.contains(it) }
     }
 
     /** Best-effort extraction of the merchant/counterparty name from common bank SMS templates. */
